@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
-        bun: [1.3.13, 1.4.2]
+        bun: [1.3.13, 1.4.5, 1.5.0]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -32,7 +32,7 @@ jobs:
           EXECUTABLE: ${{ steps.default.outputs.bunko-path }}
           EXPECTED_BUN: ${{ matrix.bun }}
         run: |
-          test "$INSTALLED_VERSION" = 0.12.0
+          test "$INSTALLED_VERSION" = 0.12.11
           test "$(bunko version)" = "$INSTALLED_VERSION"
           test "$("$EXECUTABLE" version)" = "$INSTALLED_VERSION"
           test "$(bun --version)" = "$EXPECTED_BUN"
@@ -52,14 +52,17 @@ jobs:
           test "$("$EXECUTABLE" version)" = "$INSTALLED_VERSION"
       - name: Check wrapper contract
         run: bun scripts/check-contract.ts
+      # CLI v0.6.1 predates Bun 1.5 support and rejects that runtime.
       - name: Install explicit older release
         id: override
+        if: ${{ !startsWith(matrix.bun, '1.5.') }}
         uses: ./
         with:
           version: v0.6.1
           bun-version: ${{ matrix.bun }}
           source-commit: 965bbce218c935e29cfb2d87e00b733dbcbf86b1
       - name: Check explicit version
+        if: ${{ !startsWith(matrix.bun, '1.5.') }}
         env:
           INSTALLED_VERSION: ${{ steps.override.outputs.version }}
         run: |
@@ -91,13 +94,13 @@ jobs:
       - name: Download local distribution
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download v0.12.0 --repo sakajunquality/bunko --dir "$RUNNER_TEMP/distribution"
+        run: gh release download v0.12.11 --repo sakajunquality/bunko --dir "$RUNNER_TEMP/distribution"
       - name: Install local distribution
         uses: ./
         with:
           bun-version: ${{ matrix.bun }}
           distribution-directory: ${{ runner.temp }}/distribution
-          source-commit: 77b4116069e1853439ca1b2e00a8e7d2a0aa00e0
+          source-commit: 1712139e9a6400f3a29144ffc58739ad20f3e91b
       - name: Reject latest with a local distribution
         id: latest-local
         continue-on-error: true
@@ -136,8 +139,8 @@ jobs:
         env:
           INSTALLED_VERSION: ${{ steps.checksum-only.outputs.version }}
         run: |
-          test "$INSTALLED_VERSION" = 0.12.0
-          test "$(bunko version)" = 0.12.0
+          test "$INSTALLED_VERSION" = 0.12.11
+          test "$(bunko version)" = 0.12.11
       - name: Corrupt local payload
         run: printf '\n' >> "$RUNNER_TEMP/distribution/bunko.js"
       - name: Reject corrupt distribution
