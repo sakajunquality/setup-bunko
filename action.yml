@@ -34,7 +34,7 @@ runs:
   using: composite
   steps:
     - id: install
-      uses: sakajunquality/bunko@41942bf07fb0bca669a6f9a60adfaa6bf0b9954e # v0.13.0 installer
+      uses: sakajunquality/bunko@24e878eeabb86aeb2dfb41cbdabd86df11b32695 # v0.13.0 installer
       with:
         version: ${{ inputs.version }}
         bun-version: ${{ inputs.bun-version }}
